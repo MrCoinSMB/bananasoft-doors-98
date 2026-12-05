@@ -20,6 +20,8 @@ WANTED = [
     ("control", 7, 6),
     ("globe", 5, 5),
     ("house", 4, 5),
+    ("discord", 3, 1),
+    ("twitch", 9, 1),
 ]
 
 def near_bg(p, tol=70):
