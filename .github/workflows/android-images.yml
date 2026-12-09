@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['android/**', '.github/workflows/android-images.yml']
+    paths: ['android/fetch-images.sh', 'android/android-emu.sh', '.github/workflows/android-images.yml']
 permissions:
   contents: write
 jobs:
