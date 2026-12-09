@@ -63,8 +63,9 @@ for v, (ids, pats) in SOURCES.items():
     # preferir "generic", luego la ISO mas grande-nombre
     def rank(c):
         n = c[1].lower()
-        return next((k for k, w in enumerate(("generic", "eeepc", "asus_laptop", "r2", "r1")) if w in n), 9), -len(c[1]) * 0, c[1]
-    cands = sorted(dict.fromkeys(cands), key=rank)
+        return next((k for k, w in enumerate(("generic", "eeepc", "asus_laptop")) if w in n), 9)
+    cands = sorted(dict.fromkeys(cands), key=lambda c: c[1], reverse=True)   # nombre mas reciente primero
+    cands.sort(key=rank)                                                     # y, a igualdad, generic/eeepc primero
     for c in cands: print("   candidata:", c)
     done = False
     for ident, name, size in cands:
