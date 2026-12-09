@@ -29,7 +29,7 @@ def search(pattern):
     except Exception as e:
         print("   busqueda fallo:", pattern, e); return []
 
-def isos_of(ident):
+def isos_of(ident, v):
     try:
         files = json.loads(get("https://archive.org/metadata/" + urllib.parse.quote(ident)))["files"]
     except Exception as e:
@@ -37,7 +37,7 @@ def isos_of(ident):
     res = []
     for f in files:
         n = f.get("name", "")
-        if n.lower().endswith(".iso") and int(f.get("size", 0) or 0) > 50_000_000 and "x86_64" not in n.lower() and "extra" not in n.lower():
+        if re.search(r"(^|[-_])" + re.escape(v) + r"(?![0-9])", n) and n.lower().endswith(".iso") and int(f.get("size", 0) or 0) > 50_000_000 and "x86_64" not in n.lower() and "extra" not in n.lower():
             res.append((ident, n, int(f["size"])))
     return res
 
@@ -55,13 +55,16 @@ report, ok_any = [], False
 for v, (ids, pats) in SOURCES.items():
     print("== Android", v)
     cands = []
-    for i in ids: cands += isos_of(i)
+    for i in ids: cands += isos_of(i, v)
     if not cands:
         for p in pats:
-            for i in search(p): cands += isos_of(i)
+            for i in search(p): cands += isos_of(i, v)
             if cands: break
     # preferir "generic", luego la ISO mas grande-nombre
-    cands.sort(key=lambda c: (("generic" in c[1].lower()), c[1]), reverse=True)
+    def rank(c):
+        n = c[1].lower()
+        return next((k for k, w in enumerate(("generic", "eeepc", "asus_laptop", "r2", "r1")) if w in n), 9), -len(c[1]) * 0, c[1]
+    cands = sorted(dict.fromkeys(cands), key=rank)
     for c in cands: print("   candidata:", c)
     done = False
     for ident, name, size in cands:
