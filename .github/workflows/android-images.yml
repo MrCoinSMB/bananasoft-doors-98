@@ -1,0 +1,25 @@
+name: Android imagenes
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android-images.yml']
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y zip file >/dev/null
+      - name: Descargar y empaquetar
+        run: bash android/fetch-images.sh
+      - name: Publicar release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/android-emu.sh out/
+          gh release create "android-${{ github.run_number }}" out/* \
+            --title "Android-x86 imagenes (${{ github.run_number }})" \
+            --notes "Zips de Android-x86 1.6-5.1. Mira informe.txt. Lanzador: android-emu.sh"
