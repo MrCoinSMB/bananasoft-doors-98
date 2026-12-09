@@ -23,12 +23,27 @@ for V in $VERSIONS; do
   echo "-- Android $V: $(wc -l < isos.txt) ISOs"; cat isos.txt
   CANDS=$(grep -viE 'x86_64|eeepc|asus|dell' isos.txt || true)
   [ -z "$CANDS" ] && CANDS=$(grep -v x86_64 isos.txt || true)
+  PREF=$(printf '%s\n' "$CANDS" | grep -i generic || true); [ -n "$PREF" ] && CANDS="$PREF"
   P=$(printf '%s\n' "$CANDS" | sed '/^$/d' | sort -V | tail -1)
   if [ -z "$P" ]; then echo "Android $V: NO ENCONTRADA" | tee -a report.txt; continue; fi
   F0=$(basename "$P"); URL="$SF$(printf '%s' "$P" | sed 's/ /%20/g')/download"
   F="$F0"
   echo ">> Android $V: $P"
-  if ! curl -fL --retry 3 -m 2400 -A "$UA" -o "$F" "$URL"; then echo "Android $V: DESCARGA FALLIDA ($P)" | tee -a report.txt; rm -f "$F"; continue; fi
+  ENC=$(printf '%s' "$P" | sed 's/ /%20/g'); OK=0
+  for U in "https://downloads.sourceforge.net/project/android-x86$ENC" \
+           "$URL" \
+           "https://master.dl.sourceforge.net/project/android-x86$ENC" \
+           "https://netcologne.dl.sourceforge.net/project/android-x86$ENC" \
+           "https://versaweb.dl.sourceforge.net/project/android-x86$ENC" \
+           "https://cfhcable.dl.sourceforge.net/project/android-x86$ENC" \
+           "https://phoenixnap.dl.sourceforge.net/project/android-x86$ENC" \
+           "https://deac-ams.dl.sourceforge.net/project/android-x86$ENC"; do
+    CODE=$(curl -sSL --retry 2 -m 2400 -A "$UA" -e "$SF/" -w '%{http_code}' -o "$F" "$U" 2>/dev/null || true)
+    echo "   $CODE <- $U"
+    if [ "$CODE" = 200 ] && [ "$(stat -c %s "$F")" -gt 50000000 ]; then OK=1; break; fi
+    rm -f "$F"
+  done
+  [ "$OK" = 1 ] || { echo "Android $V: DESCARGA FALLIDA ($P)" | tee -a report.txt; continue; }
   SZ=$(stat -c %s "$F")
   if [ "$SZ" -lt 50000000 ] || ! file "$F" | grep -qi 'ISO 9660'; then echo "Android $V: ARCHIVO INVALIDO ($F, $SZ bytes)" | tee -a report.txt; rm -f "$F"; continue; fi
   N="Android${V//./_}OSSystem"; rm -rf "$N"; mkdir "$N"; mv "$F" "$N/"
